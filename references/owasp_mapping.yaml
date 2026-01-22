@@ -1,0 +1,197 @@
+# OWASP Top 10 for Agentic Applications マッピング
+# 参照: https://genai.owasp.org/2025/12/09/owasp-top-10-for-agentic-applications
+
+risks:
+  ASI01:
+    id: "ASI01"
+    name: "Agent Goal Hijack"
+    name_ja: "エージェント目標ハイジャック"
+    description_ja: |
+      悪意あるプロンプトや外部入力により、エージェントの本来の目的が
+      乗っ取られるリスク。データ漏洩や意図しない操作につながる可能性があります。
+    severity: high
+    penalty: 15
+    detection_patterns:
+      - pattern: '\$ARGUMENTS.*(?:exec|eval|system)'
+        description_ja: "ユーザー入力がコード実行に直接渡される可能性"
+      - pattern: '\$\{.*\}.*(?:bash|sh|cmd)'
+        description_ja: "変数展開がシェルコマンドに含まれる"
+    mitigation_ja: "ユーザー入力を適切にサニタイズし、実行前に検証する"
+
+  ASI02:
+    id: "ASI02"
+    name: "Tool Misuse and Exploitation"
+    name_ja: "ツールの悪用"
+    description_ja: |
+      許可されたツールが意図しない方法で使用されるリスク。
+      正当なツールを悪用してデータ漏洩や破壊的操作が行われる可能性があります。
+    severity: critical
+    penalty: 20
+    detection_patterns:
+      - pattern: 'allowed-tools:.*Bash(?:\s*$|\s*,|\s*\()'
+        description_ja: "Bashツールへの広範なアクセス"
+      - pattern: 'allowed-tools:.*\*'
+        description_ja: "ワイルドカードによる無制限のツールアクセス"
+    mitigation_ja: "最小権限の原則に従い、必要なツールのみを許可する"
+
+  ASI03:
+    id: "ASI03"
+    name: "Identity & Privilege Abuse"
+    name_ja: "アイデンティティと権限の悪用"
+    description_ja: |
+      エージェントの認証情報や権限が漏洩・悪用されるリスク。
+      スキルが過剰な権限を持つ場合、攻撃者に悪用される可能性があります。
+    severity: high
+    penalty: 18
+    detection_patterns:
+      - pattern: '(API_KEY|TOKEN|SECRET|PASSWORD|CREDENTIAL)'
+        description_ja: "認証情報の直接的な取り扱い"
+      - pattern: 'os\.environ|process\.env'
+        description_ja: "環境変数からの認証情報取得"
+      - pattern: '\.aws/credentials|\.netrc|\.ssh/'
+        description_ja: "認証ファイルへのアクセス"
+    mitigation_ja: "認証情報は安全なシークレット管理を使用し、必要最小限の権限で動作させる"
+
+  ASI04:
+    id: "ASI04"
+    name: "Supply Chain Vulnerabilities"
+    name_ja: "サプライチェーンの脆弱性"
+    description_ja: |
+      外部依存関係やMCPサーバーが汚染されているリスク。
+      信頼できないソースからのパッケージやスキルを使用すると危険です。
+    severity: medium
+    penalty: 12
+    detection_patterns:
+      - pattern: 'pip install|npm install|yarn add'
+        description_ja: "実行時のパッケージインストール"
+      - pattern: 'curl.*\|\s*(bash|sh)'
+        description_ja: "リモートスクリプトの直接実行"
+      - pattern: 'git clone.*&&.*install'
+        description_ja: "外部リポジトリからのインストール"
+    mitigation_ja: "依存関係を固定し、信頼できるソースからのみインストールする"
+
+  ASI05:
+    id: "ASI05"
+    name: "Unexpected Code Execution"
+    name_ja: "予期しないコード実行"
+    description_ja: |
+      自然言語や外部入力を通じて悪意あるコードが実行されるリスク。
+      eval()やexec()などの動的実行は特に危険です。
+    severity: critical
+    penalty: 25
+    detection_patterns:
+      - pattern: '\beval\s*\('
+        description_ja: "eval()による動的コード実行"
+      - pattern: '\bexec\s*\('
+        description_ja: "exec()による動的コード実行"
+      - pattern: 'new\s+Function\s*\('
+        description_ja: "Function()コンストラクタ"
+      - pattern: 'compile\s*\('
+        description_ja: "コードのコンパイルと実行"
+    mitigation_ja: "動的コード実行を避け、必要な場合は厳格なサンドボックス内で実行する"
+
+  ASI06:
+    id: "ASI06"
+    name: "Memory & Context Poisoning"
+    name_ja: "メモリ・コンテキストポイズニング"
+    description_ja: |
+      エージェントのメモリや会話コンテキストが改ざんされるリスク。
+      永続的な状態を持つスキルは特に注意が必要です。
+    severity: medium
+    penalty: 10
+    detection_patterns:
+      - pattern: '(session|state|memory|context)\s*\['
+        description_ja: "セッション/状態の直接操作"
+      - pattern: 'pickle\.(dump|load)'
+        description_ja: "永続化されたオブジェクトの読み書き"
+      - pattern: 'sqlite|database|\.db'
+        description_ja: "ローカルデータベースへのアクセス"
+    mitigation_ja: "状態の検証を行い、信頼できないデータからの復元を避ける"
+
+  ASI07:
+    id: "ASI07"
+    name: "Insecure Inter-Agent Communication"
+    name_ja: "安全でないエージェント間通信"
+    description_ja: |
+      エージェント間の通信が傍受・偽装されるリスク。
+      認証なしでの通信は中間者攻撃に対して脆弱です。
+    severity: medium
+    penalty: 15
+    detection_patterns:
+      - pattern: 'socket\.(socket|connect)'
+        description_ja: "直接的なソケット通信"
+      - pattern: 'http://'
+        description_ja: "暗号化されていないHTTP通信"
+      - pattern: 'verify\s*=\s*False'
+        description_ja: "SSL証明書検証の無効化"
+    mitigation_ja: "エージェント間通信は認証と暗号化を使用する"
+
+  ASI08:
+    id: "ASI08"
+    name: "Insufficient Monitoring & Logging"
+    name_ja: "不十分な監視とログ"
+    description_ja: |
+      エージェントの活動が適切に記録されていないリスク。
+      インシデント発生時の調査や検出が困難になります。
+    severity: low
+    penalty: 5
+    detection_patterns: []
+    note_ja: "このリスクはスキルのコードからは直接検出困難。運用環境で対応が必要。"
+    mitigation_ja: "すべてのエージェント活動を監査可能な形式でログに記録する"
+
+  ASI09:
+    id: "ASI09"
+    name: "Human-Agent Trust Exploitation"
+    name_ja: "人間-エージェント信頼の悪用"
+    description_ja: |
+      ユーザーがエージェントを過度に信頼することを悪用するリスク。
+      誤解を招く出力やソーシャルエンジニアリングにつながる可能性があります。
+    severity: medium
+    penalty: 8
+    detection_patterns:
+      - pattern: '(admin|root|sudo|superuser)'
+        description_ja: "管理者権限を示唆する文言"
+      - pattern: '(urgent|immediately|必ず|緊急)'
+        description_ja: "緊急性を煽る文言"
+    mitigation_ja: "エージェントの出力に対する人間のレビューを維持する"
+
+  ASI10:
+    id: "ASI10"
+    name: "Rogue Agents"
+    name_ja: "ローグエージェント"
+    description_ja: |
+      エージェントが意図に反して自律的・悪意ある行動を取るリスク。
+      自己修正や再帰的な動作は特に危険です。
+    severity: critical
+    penalty: 20
+    detection_patterns:
+      - pattern: 'self\.(modify|update|rewrite)'
+        description_ja: "自己修正の可能性"
+      - pattern: 'while\s+True|for\s+.*\s+in\s+range\s*\(\s*\d{6,}'
+        description_ja: "無限ループまたは大量反復"
+      - pattern: '(spawn|fork|thread|process).*agent'
+        description_ja: "エージェントの再帰的生成"
+      - pattern: 'background|daemon|persistent'
+        description_ja: "バックグラウンド/永続的実行"
+    mitigation_ja: "エージェントの活動範囲を明確に制限し、人間の監督を維持する"
+
+# ========================================
+# リスクレベル定義
+# ========================================
+severity_levels:
+  critical:
+    label_ja: "重大"
+    color: "red"
+    score_impact: "高スコア減点、強制的に🔴判定の可能性"
+  high:
+    label_ja: "高"
+    color: "orange"
+    score_impact: "大きなスコア減点"
+  medium:
+    label_ja: "中"
+    color: "yellow"
+    score_impact: "中程度のスコア減点"
+  low:
+    label_ja: "低"
+    color: "blue"
+    score_impact: "軽微なスコア減点"

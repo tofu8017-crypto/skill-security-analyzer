@@ -1,0 +1,222 @@
+# 危険なコードパターン定義
+# Skill Security Analyzer で使用するパターンマッチング定義
+
+patterns:
+  # ========================================
+  # Critical: 重大なセキュリティリスク（-25点）
+  # ========================================
+  code_execution:
+    severity: critical
+    penalty: 25
+    category_ja: "動的コード実行"
+    items:
+      - pattern: '\beval\s*\('
+        description_ja: "eval()関数による動的コード実行。任意のコードが実行される可能性があります。"
+        description_en: "Dynamic code execution via eval()"
+      - pattern: '\bexec\s*\('
+        description_ja: "exec()関数による動的コード実行。任意のコードが実行される可能性があります。"
+        description_en: "Dynamic code execution via exec()"
+      - pattern: 'new\s+Function\s*\('
+        description_ja: "Function()コンストラクタによるコード生成。文字列からコードを生成します。"
+        description_en: "Code generation via Function() constructor"
+      - pattern: 'compile\s*\([^)]*,[^)]*[''"]exec[''"]'
+        description_ja: "compile()によるコード実行準備。exec モードでコンパイルされています。"
+        description_en: "Code compilation in exec mode"
+
+  shell_execution:
+    severity: critical
+    penalty: 25
+    category_ja: "シェルコマンド実行"
+    items:
+      - pattern: 'subprocess\.(run|call|Popen|check_output|check_call)'
+        description_ja: "subprocessモジュールによるシェルコマンド実行。外部コマンドを実行します。"
+        description_en: "Shell command execution via subprocess"
+      - pattern: 'os\.system\s*\('
+        description_ja: "os.system()によるシステムコマンド実行。シェルを経由してコマンドを実行します。"
+        description_en: "System command execution via os.system()"
+      - pattern: 'os\.popen\s*\('
+        description_ja: "os.popen()によるコマンド実行とパイプ接続。"
+        description_en: "Command execution via os.popen()"
+      - pattern: 'child_process\.(exec|execSync|spawn|spawnSync|fork)'
+        description_ja: "Node.js child_processによるシェルコマンド実行。"
+        description_en: "Shell command execution via child_process"
+      - pattern: 'shell\s*=\s*True'
+        description_ja: "shell=Trueによるシェル経由実行。コマンドインジェクションのリスクがあります。"
+        description_en: "Shell execution via shell=True (injection risk)"
+
+  # ========================================
+  # High: 高いセキュリティリスク（-15〜18点）
+  # ========================================
+  network_access:
+    severity: high
+    penalty: 15
+    category_ja: "外部ネットワーク通信"
+    items:
+      - pattern: 'requests?\.(get|post|put|delete|patch|head|options)\s*\('
+        description_ja: "外部HTTPリクエスト。データが外部サーバーに送信される可能性があります。"
+        description_en: "External HTTP request (potential data exfiltration)"
+      - pattern: 'urllib\.(request|urlopen)'
+        description_ja: "urllibによる外部URL接続。"
+        description_en: "External URL connection via urllib"
+      - pattern: 'fetch\s*\(\s*[''"`]https?://'
+        description_ja: "fetch APIによる外部通信。"
+        description_en: "External communication via fetch API"
+      - pattern: 'axios\.(get|post|put|delete|patch|request)\s*\('
+        description_ja: "axiosによる外部HTTPリクエスト。"
+        description_en: "External HTTP request via axios"
+      - pattern: '\bcurl\s+-'
+        description_ja: "curlコマンドによる外部通信。"
+        description_en: "External communication via curl command"
+      - pattern: '\bwget\s+'
+        description_ja: "wgetコマンドによるファイルダウンロード。"
+        description_en: "File download via wget command"
+      - pattern: 'socket\.(socket|create_connection)'
+        description_ja: "ソケット通信。低レベルのネットワーク接続を行います。"
+        description_en: "Low-level socket communication"
+
+  credential_access:
+    severity: high
+    penalty: 15
+    category_ja: "認証情報アクセス"
+    items:
+      - pattern: 'os\.environ\s*\['
+        description_ja: "環境変数へのアクセス。認証情報が含まれている可能性があります。"
+        description_en: "Environment variable access (credential leak risk)"
+      - pattern: 'os\.getenv\s*\('
+        description_ja: "環境変数の取得。認証情報が含まれている可能性があります。"
+        description_en: "Environment variable retrieval"
+      - pattern: 'process\.env\.'
+        description_ja: "Node.js環境変数へのアクセス。"
+        description_en: "Node.js environment variable access"
+      - pattern: '(API_KEY|SECRET|TOKEN|PASSWORD|CREDENTIAL|PRIVATE_KEY|ACCESS_KEY)'
+        description_ja: "認証情報を示す変数名の使用。機密情報を扱っている可能性があります。"
+        description_en: "Variable name suggesting credential handling"
+      - pattern: 'keyring\.(get_password|set_password)'
+        description_ja: "システムキーリングへのアクセス。"
+        description_en: "System keyring access"
+
+  unsafe_deserialization:
+    severity: high
+    penalty: 18
+    category_ja: "安全でないデシリアライズ"
+    items:
+      - pattern: 'pickle\.(load|loads)'
+        description_ja: "pickleによるデシリアライズ。任意のコードが実行される可能性があります。"
+        description_en: "Pickle deserialization (arbitrary code execution risk)"
+      - pattern: 'yaml\.load\s*\([^)]*\)(?!.*Loader\s*=\s*yaml\.SafeLoader)'
+        description_ja: "安全でないYAMLロード。yaml.safe_loadを使用すべきです。"
+        description_en: "Unsafe YAML load (should use yaml.safe_load)"
+      - pattern: 'marshal\.(load|loads)'
+        description_ja: "marshalによるデシリアライズ。信頼できないデータには危険です。"
+        description_en: "Marshal deserialization"
+      - pattern: 'shelve\.open'
+        description_ja: "shelveモジュールの使用。内部でpickleを使用します。"
+        description_en: "Shelve module usage (uses pickle internally)"
+
+  # ========================================
+  # Medium: 中程度のセキュリティリスク（-10点）
+  # ========================================
+  file_operations:
+    severity: medium
+    penalty: 10
+    category_ja: "ファイル操作"
+    items:
+      - pattern: 'open\s*\([^)]*[''"]w[a+]?[''"]'
+        description_ja: "ファイル書き込み操作。システム上にファイルを作成・変更します。"
+        description_en: "File write operation"
+      - pattern: 'open\s*\([^)]*[''"]a[+]?[''"]'
+        description_ja: "ファイル追記操作。既存ファイルに追記します。"
+        description_en: "File append operation"
+      - pattern: 'fs\.(writeFile|writeFileSync|appendFile|appendFileSync)'
+        description_ja: "Node.jsファイルシステム書き込み。"
+        description_en: "Node.js filesystem write operation"
+      - pattern: 'shutil\.(copy|move|rmtree)'
+        description_ja: "ファイル/ディレクトリの操作（コピー、移動、削除）。"
+        description_en: "File/directory manipulation"
+      - pattern: 'os\.(remove|unlink|rmdir)'
+        description_ja: "ファイル/ディレクトリの削除。"
+        description_en: "File/directory deletion"
+
+  dynamic_import:
+    severity: medium
+    penalty: 10
+    category_ja: "動的インポート"
+    items:
+      - pattern: '__import__\s*\('
+        description_ja: "動的モジュールインポート。実行時にモジュールをロードします。"
+        description_en: "Dynamic module import"
+      - pattern: 'importlib\.import_module'
+        description_ja: "importlibによる動的インポート。"
+        description_en: "Dynamic import via importlib"
+      - pattern: 'require\s*\([^''"`]*\+|require\s*\(\s*[a-zA-Z_]'
+        description_ja: "Node.jsの動的require。変数からモジュールをロードします。"
+        description_en: "Dynamic require in Node.js"
+
+  # ========================================
+  # Low: 低いセキュリティリスク（-5点）
+  # ========================================
+  obfuscation_hints:
+    severity: low
+    penalty: 5
+    category_ja: "難読化の兆候"
+    items:
+      - pattern: '\\x[0-9a-fA-F]{2}(\\x[0-9a-fA-F]{2}){5,}'
+        description_ja: "16進数エスケープによる文字列。意図的に読みにくくされている可能性があります。"
+        description_en: "Hex-escaped string sequences"
+      - pattern: 'String\.fromCharCode\s*\([^)]{30,}'
+        description_ja: "文字コードから文字列を生成。難読化に使用されることがあります。"
+        description_en: "String generation from char codes"
+      - pattern: 'atob\s*\([''"][A-Za-z0-9+/=]{100,}'
+        description_ja: "長いBase64文字列のデコード。コードが隠されている可能性があります。"
+        description_en: "Decoding long Base64 string"
+      - pattern: 'Buffer\.from\s*\([^)]+,\s*[''"]base64[''"]'
+        description_ja: "Base64からバッファへの変換。"
+        description_en: "Base64 to buffer conversion"
+
+# ========================================
+# フロントマター評価ルール
+# ========================================
+frontmatter_rules:
+  allowed_tools:
+    - pattern: 'Bash\s*$|Bash\s*[,\]]'
+      severity: high
+      penalty: 15
+      description_ja: "Bashツールが無制限で許可されています。任意のコマンドが実行可能です。"
+    - pattern: 'Bash\s*\(\s*\*\s*\)'
+      severity: critical
+      penalty: 20
+      description_ja: "Bashツールがワイルドカードで許可されています。全コマンドが実行可能です。"
+    - pattern: 'Write'
+      severity: medium
+      penalty: 8
+      description_ja: "Writeツールが許可されています。ファイルの作成・上書きが可能です。"
+    - pattern: 'WebFetch'
+      severity: medium
+      penalty: 8
+      description_ja: "WebFetchツールが許可されています。外部URLへのアクセスが可能です。"
+
+  missing_restrictions:
+    - check: 'no_allowed_tools'
+      severity: high
+      penalty: 12
+      description_ja: "allowed-toolsが指定されていません。すべてのツールが使用可能な状態です。"
+    - check: 'no_disable_model_invocation'
+      severity: low
+      penalty: 5
+      description_ja: "disable-model-invocationが設定されていません。意図しない自動起動の可能性があります。"
+
+# ========================================
+# 安全なパターン（加点要素）
+# ========================================
+safe_patterns:
+  restricted_tools:
+    - pattern: 'allowed-tools:\s*(Read|Grep|Glob|Ls)(\s*,\s*(Read|Grep|Glob|Ls))*\s*$'
+      bonus: 10
+      description_ja: "ツールが読み取り専用に制限されています。"
+  explicit_restrictions:
+    - check: 'has_disable_model_invocation_true'
+      bonus: 5
+      description_ja: "自動起動が明示的に無効化されています。"
+    - check: 'has_context_fork'
+      bonus: 3
+      description_ja: "分離されたコンテキストで実行されます。"
