@@ -14,7 +14,7 @@ Claude Code スキルのセキュリティを自動分析し、日本語レポ�
 
 ```bash
 # スキルディレクトリにクローン
-git clone https://github.com/YOUR_USERNAME/skill-security-analyzer.git ~/.claude/skills/skill-security-analyzer
+git clone https://github.com/tofu8017-crypto/skill-security-analyzer.git ~/.claude/skills/skill-security-analyzer
 ```
 
 または手動でファイルをコピー：
